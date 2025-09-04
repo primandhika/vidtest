@@ -1,80 +1,90 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import './VideoPlayerModal.css';
+import { FaChevronLeft, FaChevronRight, FaTimes, FaExpand, FaCompress } from 'react-icons/fa';
 import screenfull from 'screenfull';
-import { FaExpand, FaTimes, FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 
 function VideoPlayerModal({ video, onClose, onNext, onPrevious, hasNext, hasPrevious }) {
-  const [aspectRatio, setAspectRatio] = useState('16-9');
-  const playerWrapperRef = useRef(null);
-  const videoRef = useRef(null);
+  const modalContentRef = useRef(null);
+  const [isFullscreen, setIsFullscreen] = React.useState(false);
 
-  const handleAspectRatioChange = (newRatio) => {
-    setAspectRatio(newRatio);
-  };
+  // Close modal with Escape key
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key === 'ArrowRight') onNext();
+      if (event.key === 'ArrowLeft') onPrevious();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onClose, onNext, onPrevious]);
 
-  const handleFullscreen = () => {
-    if (screenfull.isEnabled && playerWrapperRef.current) {
-      screenfull.toggle(playerWrapperRef.current);
+  const handleToggleFullscreen = () => {
+    if (screenfull.isEnabled && modalContentRef.current) {
+      screenfull.toggle(modalContentRef.current);
     }
   };
 
   useEffect(() => {
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        onClose();
-      } else if (event.key === 'ArrowRight') {
-        onNext();
-      } else if (event.key === 'ArrowLeft') {
-        onPrevious();
-      }
+    const handleChange = () => {
+        setIsFullscreen(screenfull.isFullscreen);
     };
+    if (screenfull.isEnabled) {
+        screenfull.on('change', handleChange);
+        return () => screenfull.off('change', handleChange);
+    }
+  }, []);
 
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose, onNext, onPrevious]);
 
   if (!video) return null;
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-content">
-        <div className={`player-wrapper aspect-ratio-${aspectRatio}`} ref={playerWrapperRef}>
-            {video.videoUrl.startsWith('http') ? (
-              <iframe
-                ref={videoRef}
-                className="video-player"
-                src={video.videoUrl}
-                title={video.title}
-                frameBorder="0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              ></iframe>
-            ) : (
-              <video ref={videoRef} className="video-player" src={video.videoUrl} controls autoPlay />
-            )}
+    <div className="video-player-modal-overlay" onClick={onClose}>
+      {/* Main modal content - stop propagation to prevent closing when clicking inside */}
+      <div ref={modalContentRef} className="video-player-modal-content" onClick={(e) => e.stopPropagation()}>
+        
+        <div className="video-player-container">
+          <video className="video-player" src={video.videoUrl} controls autoPlay playsInline />
         </div>
-        <div className="controls-container">
-          <div className="left-controls">
-            <div className="aspect-ratio-controls">
-              <button onClick={() => handleAspectRatioChange('16-9')} className={aspectRatio === '16-9' ? 'active' : ''}>16:9</button>
-              <button onClick={() => handleAspectRatioChange('4-3')} className={aspectRatio === '4-3' ? 'active' : ''}>4:3</button>
-              <button onClick={() => handleAspectRatioChange('1-1')} className={aspectRatio === '1-1' ? 'active' : ''}>1:1</button>
-              <button onClick={() => handleAspectRatioChange('9-16')} className={aspectRatio === '9-16' ? 'active' : ''}>9:16</button>
-            </div>
-            <div className="video-nav-controls">
-              <button onClick={onPrevious} disabled={!hasPrevious}><FaChevronLeft /></button>
-              <button onClick={onNext} disabled={!hasNext}><FaChevronRight /></button>
-            </div>
-          </div>
-          <button onClick={handleFullscreen} className="fullscreen-button">
-            <FaExpand />
-          </button>
+
+        {/* Video Information - This part is now outside the video player itself */}
+        <div className="video-information">
+          <h3>{video.title}</h3>
+          <p>{video.description}</p>
         </div>
-        <button onClick={onClose} className="close-button">
+
+        {/* Navigation and Action Buttons */}
+        <button className="modal-close-button" onClick={onClose} aria-label="Close player">
           <FaTimes />
         </button>
+
+        <button 
+            className="modal-nav-button prev" 
+            onClick={onPrevious} 
+            disabled={!hasPrevious} 
+            aria-label="Previous video"
+        >
+          <FaChevronLeft />
+        </button>
+
+        <button 
+            className="modal-nav-button next" 
+            onClick={onNext} 
+            disabled={!hasNext} 
+            aria-label="Next video"
+        >
+          <FaChevronRight />
+        </button>
+
+        {screenfull.isEnabled && (
+            <button 
+                className="modal-fullscreen-button"
+                onClick={handleToggleFullscreen}
+                aria-label="Toggle fullscreen"
+            >
+                {isFullscreen ? <FaCompress /> : <FaExpand />}
+            </button>
+        )}
+
       </div>
     </div>
   );

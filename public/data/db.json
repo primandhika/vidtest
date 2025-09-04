@@ -1,0 +1,44 @@
+{
+  "videos": [
+    {
+      "id": 1,
+      "title": "Test Computer",
+      "description": "Bermain komputer",
+      "videoUrl": "/uploads/test.mp4",
+      "category": "Test",
+      "thumbnail": "https://i.ytimg.com/vi/1_l_oA4pd3k/maxresdefault.jpg"
+    },
+    {
+      "id": 2,
+      "title": "Belajar Gitar",
+      "description": "Tutorial belajar bermain gitar.",
+      "videoUrl": "/uploads/belajar gitar.mp4",
+      "category": "Tutorial",
+      "thumbnail": "https://i.ytimg.com/vi/stV9m69h1a4/maxresdefault.jpg"
+    },
+    {
+      "id": 3,
+      "title": "Link 1",
+      "description": "Tutorial belajar.",
+      "videoUrl": "/uploads/link1.mp4",
+      "category": "Link",
+      "thumbnail": "https://i.ytimg.com/vi/stV9m69h1a4/maxresdefault.jpg"
+    },
+    {
+      "id": 4,
+      "title": "Link 2",
+      "description": "Tutorial belajar.",
+      "videoUrl": "/uploads/link2.mp4",
+      "category": "Link",
+      "thumbnail": "https://i.ytimg.com/vi/stV9m69h1a4/maxresdefault.jpg"
+    },
+    {
+      "id": 5,
+      "title": "Link 3",
+      "description": "Tutorial belajar.",
+      "videoUrl": "/uploads/link3.mp4",
+      "category": "Link",
+      "thumbnail": "https://i.ytimg.com/vi/stV9m69h1a4/maxresdefault.jpg"
+    }
+  ]
+}

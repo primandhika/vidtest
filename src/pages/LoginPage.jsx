@@ -19,7 +19,7 @@ function LoginPage({ onLogin }) {
     <div className="login-modal-overlay">
       <div className="login-modal-content">
         <h2>Login</h2>
-        <form onSubmit={handleLogin}>
+        <form onSubmit={handleLogin} className="login-form">
           <div className="form-group">
             <input
               type="text"

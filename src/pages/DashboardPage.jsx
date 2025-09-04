@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import Navbar from '../components/Navbar'; 
+import Navbar from '../components/Navbar';
 import VideoThumbnail from '../components/VideoThumbnail';
 import VideoDuration from '../components/VideoDuration';
 import VideoPlayerModal from '../components/VideoPlayerModal';
 import ManageVideosModal from '../components/ManageVideosModal';
+import AddVideoModal from '../components/AddVideoModal';
 import { FaPlus, FaCog } from 'react-icons/fa';
-import videoData from '../data/db.json';
 
 const VIDEOS_PER_PAGE = 10;
 
@@ -16,10 +16,56 @@ function DashboardPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [isManageModalOpen, setManageModalOpen] = useState(false);
+  const [isAddModalOpen, setAddModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Fetch videos from the public data file
+  const fetchVideos = async () => {
+    setIsLoading(true);
+    try {
+        // Fetch from the new public path
+        const response = await fetch('/data/db.json');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        setVideos(data.videos || []);
+    } catch (error) {
+        console.error("Failed to fetch videos:", error);
+        setError("Could not load video data. Please try refreshing the page.");
+    } finally {
+        setIsLoading(false);
+    }
+  }
 
   useEffect(() => {
-    setVideos(videoData.videos);
+    fetchVideos();
   }, []);
+
+  // --- Video Management Functions ---
+  const handleAddVideo = async (newVideoData) => {
+    try {
+        const response = await fetch('/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newVideoData),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || 'Failed to add video.');
+        }
+        
+        // Optimistically update the UI with the new video
+        setVideos(prevVideos => [result.newVideo, ...prevVideos]);
+
+    } catch (error) {
+        console.error("Error adding video:", error);
+        alert(`Error: ${error.message}`);
+    }
+};
 
   const handleUpdateVideo = (updatedVideo) => {
     setVideos(videos.map(v => v.id === updatedVideo.id ? updatedVideo : v));
@@ -29,8 +75,11 @@ function DashboardPage() {
     setVideos(videos.filter(v => v.id !== videoId));
   };
 
+  // --- Modal Control ---
   const openManageModal = () => setManageModalOpen(true);
   const closeManageModal = () => setManageModalOpen(false);
+  const openAddModal = () => setAddModalOpen(true);
+  const closeAddModal = () => setAddModalOpen(false);
 
   const categories = ['All', ...new Set(videos.map(video => video.category))];
 
@@ -47,8 +96,8 @@ function DashboardPage() {
   const filteredVideos = videos.filter(video => {
     const matchesCategory = selectedCategory === 'All' || video.category === selectedCategory;
     const matchesSearch = searchTerm === '' || 
-                          video.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          video.description.toLowerCase().includes(searchTerm.toLowerCase());
+                          (video.title && video.title.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                          (video.description && video.description.toLowerCase().includes(searchTerm.toLowerCase()));
     return matchesCategory && matchesSearch;
   });
 
@@ -84,6 +133,7 @@ function DashboardPage() {
   };
 
   const truncateText = (text, maxLength) => {
+    if (!text) return '';
     if (text.length <= maxLength) return text;
     return text.substr(0, maxLength) + '...';
   };
@@ -97,21 +147,25 @@ function DashboardPage() {
         searchTerm={searchTerm}
         onSearchChange={handleSearchChange}
       />
-      <div className="dashboard-container">
+      <div className={`dashboard-container ${isAddModalOpen || isManageModalOpen ? 'blurred' : ''}`}>
         <div className="dashboard-header">
           <div className="dashboard-actions">
             <button className="action-button" onClick={openManageModal}>
               <FaCog />
               <span>Manage</span>
             </button>
-            <button className="action-button">
+            <button className="action-button" onClick={openAddModal}>
               <FaPlus />
               <span>Add</span>
             </button>
           </div>
         </div>
 
-        {paginatedVideos.length > 0 ? (
+        {isLoading ? (
+            <div className="loading-indicator">Loading videos...</div>
+        ) : error ? (
+            <div className="error-message">{error}</div>
+        ) : paginatedVideos.length > 0 ? (
           <div className="video-grid">
             {paginatedVideos.map(video => (
               <div key={video.id} className="video-thumbnail" onClick={() => openPlayerModal(video)}>
@@ -129,7 +183,7 @@ function DashboardPage() {
           </div>
         ) : (
           <div className="no-results-fallback">
-            <p>Tidak ada hasil dengan kata kunci '{searchTerm}'</p>
+            <p>No videos found. Try adding some!</p>
           </div>
         )}
 
@@ -158,25 +212,32 @@ function DashboardPage() {
             </button>
           </div>
         )}
-
-        {selectedVideo && (
-          <VideoPlayerModal 
-            video={selectedVideo} 
-            onClose={closePlayerModal} 
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            hasNext={currentVideoIndex < paginatedVideos.length - 1}
-            hasPrevious={currentVideoIndex > 0}
-          />
-        )}
-        {isManageModalOpen && 
-          <ManageVideosModal 
-            videos={videos} 
-            onClose={closeManageModal} 
-            onUpdateVideo={handleUpdateVideo}
-            onDeleteVideo={handleDeleteVideo}
-          />}
       </div>
+
+      {/* --- Modals --- */}
+      {selectedVideo && (
+        <VideoPlayerModal 
+          video={selectedVideo} 
+          onClose={closePlayerModal} 
+          onNext={handleNext}
+          onPrevious={handlePrevious}
+          hasNext={currentVideoIndex < paginatedVideos.length - 1}
+          hasPrevious={currentVideoIndex > 0}
+        />
+      )}
+      {isManageModalOpen && 
+        <ManageVideosModal 
+          videos={videos} 
+          onClose={closeManageModal} 
+          onUpdateVideo={handleUpdateVideo}
+          onDeleteVideo={handleDeleteVideo}
+        />}
+        
+      {isAddModalOpen && 
+        <AddVideoModal 
+          onClose={closeAddModal}
+          onAddVideo={handleAddVideo}
+        />}
     </>
   );
 }
