@@ -1,0 +1,18 @@
+{
+  "videos": [
+    {
+      "id": 1,
+      "title": "Test Computer",
+      "description": "Bermain komputer",
+      "videoUrl": "/uploads/test.mp4",
+      "category": "Test"
+    },
+    {
+      "id": 2,
+      "title": "Belajar Gitar",
+      "description": "Tutorial belajar bermain gitar.",
+      "videoUrl": "/uploads/belajar gitar.mp4",
+      "category": "Tutorial"
+    }
+  ]
+}
